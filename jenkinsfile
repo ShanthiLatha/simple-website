@@ -1,0 +1,53 @@
+pipeline {
+    agent any
+
+    environment {
+        DEPLOY_DIR = 'C:\\deploy-folder'          // Where website files will go
+    }
+
+    stages {
+        stage('Build') {
+            steps {
+                echo 'Building Website...'         // Just a message, nothing fancy
+            }
+        }
+
+        stage('Test') {
+            steps {
+                script {
+                    if (fileExists('index.html')) {
+                        echo 'Test Passed: index.html exists'
+                    } else {
+                        error 'Test Failed: index.html not found'
+                    }
+                }
+            }
+        }
+
+        stage('Clean Deploy Folder') {
+            steps {
+                echo 'Stopping old server (if running) and cleaning folder...'
+                // Delete old deployment folder if it exists
+                bat 'rmdir /S /Q %DEPLOY_DIR%'
+                // Recreate folder
+                bat 'mkdir %DEPLOY_DIR%'
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                echo 'Deploying Website...'
+                // Copy all website files to deploy folder
+                bat 'xcopy /E /I /Y * %DEPLOY_DIR%'
+            }
+        }
+
+        stage('Start Server') {
+            steps {
+                echo 'Starting Python HTTP Server...'
+                // Start server in background on port 8000
+                bat 'start cmd /c "cd %DEPLOY_DIR% && python -m http.server 8000"'
+            }
+        }
+    }
+}
