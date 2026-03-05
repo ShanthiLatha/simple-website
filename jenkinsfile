@@ -2,13 +2,22 @@ pipeline {
     agent any
 
     environment {
-        DEPLOY_DIR = 'C:\\deploy-folder'          // Where website files will go
+        DEPLOY_FOLDER = "C:\\deploy-folder"
     }
 
     stages {
+
+        stage('Checkout SCM') {
+            steps {
+                echo 'Checking out Git repository...'
+                checkout scm
+            }
+        }
+
         stage('Build') {
             steps {
-                echo 'Building Website...'         // Just a message, nothing fancy
+                echo 'Building Website...'
+                // Add your actual build commands here if any
             }
         }
 
@@ -18,7 +27,7 @@ pipeline {
                     if (fileExists('index.html')) {
                         echo 'Test Passed: index.html exists'
                     } else {
-                        error 'Test Failed: index.html not found'
+                        error 'Test Failed: index.html does not exist'
                     }
                 }
             }
@@ -26,28 +35,41 @@ pipeline {
 
         stage('Clean Deploy Folder') {
             steps {
-                echo 'Stopping old server (if running) and cleaning folder...'
-                // Delete old deployment folder if it exists
-                bat 'rmdir /S /Q %DEPLOY_DIR%'
-                // Recreate folder
-                bat 'mkdir %DEPLOY_DIR%'
+                echo 'Stopping old server (if running) and cleaning deploy folder...'
+                bat """
+                    if exist ${DEPLOY_FOLDER} (
+                        rmdir /S /Q ${DEPLOY_FOLDER}
+                    )
+                    mkdir ${DEPLOY_FOLDER}
+                """
             }
         }
 
         stage('Deploy') {
             steps {
-                echo 'Deploying Website...'
-                // Copy all website files to deploy folder
-                bat 'xcopy /E /I /Y * %DEPLOY_DIR%'
+                echo 'Deploying website...'
+                // Copy files to deploy folder
+                bat """
+                    xcopy /E /I /Y * ${DEPLOY_FOLDER}
+                """
             }
         }
 
         stage('Start Server') {
             steps {
-                echo 'Starting Python HTTP Server...'
-                // Start server in background on port 8000
-                bat 'start cmd /c "cd %DEPLOY_DIR% && python -m http.server 8000"'
+                echo 'Starting server...'
+                // Replace this with your actual server start command
+                bat "start cmd /c python -m http.server 8080 --directory ${DEPLOY_FOLDER}"
             }
+        }
+    }
+
+    post {
+        success {
+            echo 'Pipeline completed successfully!'
+        }
+        failure {
+            echo 'Pipeline failed. Check logs for details.'
         }
     }
 }
